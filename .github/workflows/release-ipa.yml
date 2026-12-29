@@ -1,0 +1,40 @@
+name: Release iOS IPA
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test core logic
+        run: swift test
+
+      - name: Build unsigned iOS package
+        run: scripts/build-ipa.sh "${GITHUB_REF_NAME#v}"
+
+      - name: Publish IPA and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/Pooping.ipa build/Pooping.ipa.sha256 \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Pooping $GITHUB_REF_NAME" \
+            --notes-file - <<'NOTES'
+          **Pooping · iOS 17 及以上**
+
+          下载下方的 `Pooping.ipa`，在 Mac 或 Windows 上用 [Sideloadly](https://sideloadly.io/) 和自己的 Apple 账号签名安装。该文件未签名，无法在 iPhone 上直接点开安装。
+
+          免费账号每 7 天需续签。升级时请使用相同的账号和 Bundle ID 覆盖安装，**不要先删除 App**，以免丢失本机记录。
+
+          可选校验：将 `Pooping.ipa.sha256` 和安装包下载到同一目录，在 Mac 终端运行 `shasum -a 256 -c Pooping.ipa.sha256`。
+          NOTES
