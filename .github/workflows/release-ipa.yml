@@ -4,47 +4,68 @@ on:
   push:
     tags:
       - 'v*.*.*'
+    # Validate packaging changes before tagging. GitHub skips path filters on tag pushes.
+    branches: [main]
+    paths:
+      - .github/workflows/release-ipa.yml
+      - scripts/build-ipa.sh
   workflow_dispatch:
     inputs:
       tag:
         description: 'Existing release tag (e.g. v1.0.0)'
         required: true
         type: string
-      retry_on_intel:
-        description: 'Replace the pending run for this tag using a standard Intel Mac'
+      retry_on_arm:
+        description: 'Replace the pending run for this tag using a standard Apple Silicon Mac'
         type: boolean
         default: false
 
 env:
-  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
 
 concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
-  cancel-in-progress: ${{ inputs.retry_on_intel == true }}
+  cancel-in-progress: ${{ inputs.retry_on_arm == true }}
 
 permissions:
   contents: write
 
 jobs:
   release:
-    runs-on: ${{ inputs.retry_on_intel && 'macos-15-intel' || 'macos-26' }}
+    runs-on: ${{ inputs.retry_on_arm && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 25
     steps:
       - name: Check version tag
+        if: env.RELEASE_TAG != ''
         run: '[[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ env.RELEASE_TAG }}
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
           persist-credentials: false
 
       - name: Test core logic
-        run: swift test
+        shell: bash
+        run: |
+          xcodebuild -version
+          swift test 2>&1 | tee "$RUNNER_TEMP/swift-test.log"
 
       - name: Build unsigned iOS package
-        run: scripts/build-ipa.sh "${RELEASE_TAG#v}"
+        shell: bash
+        run: |
+          version="${RELEASE_TAG#v}"
+          scripts/build-ipa.sh "${version:-0.0.0}" 2>&1 | tee "$RUNNER_TEMP/ipa-build.log"
+
+      - name: Show compiler and test errors in the run summary
+        if: failure()
+        run: |
+          grep -hE 'error:|recorded an issue|failed after' "$RUNNER_TEMP"/{swift-test,ipa-build}.log 2>/dev/null \
+            | head -10 | while IFS= read -r message; do
+              echo "::error::${message//%/%25}"
+            done
 
       - name: Publish IPA and checksum
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
