@@ -1,0 +1,18 @@
+# Xcode, Swift Package Manager and macOS
+.build/
+.swiftpm/
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+*.xcarchive
+*.ipa
+.DS_Store
+
+# Local configuration, signing and app data
+Local.xcconfig
+.env
+.env.*
+*.p12
+*.mobileprovision
+store.json
