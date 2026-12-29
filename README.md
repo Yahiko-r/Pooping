@@ -2,6 +2,18 @@
 
 一个上厕所时打开用的 iPhone App（SwiftUI，iOS 17+，纯本地存储，无需任何 API key）。
 
+**[下载 Pooping.ipa](https://github.com/Yahiko-r/Pooping/releases/latest/download/Pooping.ipa)** · [版本记录](https://github.com/Yahiko-r/Pooping/releases) · [SHA-256 校验文件](https://github.com/Yahiko-r/Pooping/releases/latest/download/Pooping.ipa.sha256)
+
+## 安装到 iPhone
+
+这是未签名的真机安装包，需要在 Mac 或 Windows 电脑上用自己的 Apple 账号签名。无需购买开发者会员。
+
+1. 在电脑上下载 `Pooping.ipa` 和 [Sideloadly](https://sideloadly.io/)。用数据线连接 iPhone，解锁并信任这台电脑。
+2. 在 Sideloadly 里选中 iPhone，拖入 IPA，输入自己的 Apple 账号，点击 **Start** 并按提示验证。
+3. 如果 iPhone 提示需要开发者模式，在「设置 → 隐私与安全性 → 开发者模式」开启并按提示重启。如果提示开发者未受信任，在「设置 → 通用 → VPN 与设备管理」信任自己的账号。
+
+免费账号每 7 天需续签，可配置[自动续签](https://sideloadly.io/faq)。**升级或续签时沿用相同的 Apple 账号和 Bundle ID，直接覆盖安装。删除 App 会清空本机记录。**
+
 ## 目录结构
 
 ```
@@ -47,6 +59,12 @@ Shitting/
 cd Shitting
 swift test
 ```
+
+## 构建未签名 IPA
+
+在 Mac 上运行 `scripts/build-ipa.sh 1.0.0`，将版本号替换为目标版本。脚本使用 `Pooping.xcconfig` 中的公开 Bundle ID，输出 `build/Pooping.ipa` 和 `build/Pooping.ipa.sha256`。
+
+推送形如 `v1.0.0` 的 Git 标签后，GitHub Actions 会运行核心测试、按标签版本打包并将 IPA 和校验文件发布到 GitHub Releases。普通分支提交不会触发发布。
 
 ## 命令行编译 / 在模拟器里跑
 
