@@ -1,0 +1,4 @@
+PRODUCT_BUNDLE_IDENTIFIER = com.Yahiko-r.shitting
+
+// Keep per-developer identifiers out of version control.
+#include? "Local.xcconfig"
