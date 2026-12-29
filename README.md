@@ -66,6 +66,8 @@ swift test
 
 推送形如 `v1.0.0` 的 Git 标签后，GitHub Actions 会运行核心测试、按标签版本打包并将 IPA 和校验文件发布到 GitHub Releases。普通分支提交不会触发发布。
 
+如果标签已经存在但尚未发布，可在 [Release iOS IPA](https://github.com/Yahiko-r/Pooping/actions/workflows/release-ipa.yml) 点击 **Run workflow**，选择 `main` 并填入完整标签名。工作流会检出该标签的代码，不会覆盖已发布的版本。
+
 ## 命令行编译 / 在模拟器里跑
 
 ```bash
