@@ -4,8 +4,8 @@ import Testing
 
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-private func since(_ ago: TimeInterval) -> TimeSince {
-    TimeSince.between(now.addingTimeInterval(-ago), and: now)
+private func since(_ secondsAgo: Int) -> TimeSince {
+    TimeSince.between(now.addingTimeInterval(-TimeInterval(secondsAgo)), and: now)
 }
 
 @Suite("距离上一次上厕所的时间")
