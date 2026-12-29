@@ -68,6 +68,8 @@ swift test
 
 如果标签已经存在但尚未发布，可在 [Release iOS IPA](https://github.com/Yahiko-r/Pooping/actions/workflows/release-ipa.yml) 点击 **Run workflow**，选择 `main` 并填入完整标签名。工作流会检出该标签的代码，不会覆盖已发布的版本。
 
+如果长时间等不到 macOS 运行器，手动运行时可勾选 Intel Mac 选项。这会取消同一标签的在途任务，改用标准 Intel Mac 重新构建。请避免在上传附件时切换。
+
 ## 命令行编译 / 在模拟器里跑
 
 ```bash

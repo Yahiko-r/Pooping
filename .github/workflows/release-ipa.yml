@@ -10,18 +10,24 @@ on:
         description: 'Existing release tag (e.g. v1.0.0)'
         required: true
         type: string
+      retry_on_intel:
+        description: 'Replace the pending run for this tag using a standard Intel Mac'
+        type: boolean
+        default: false
 
 env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
-concurrency: release-${{ inputs.tag || github.ref_name }}
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: ${{ inputs.retry_on_intel == true }}
 
 permissions:
   contents: write
 
 jobs:
   release:
-    runs-on: macos-26
+    runs-on: ${{ inputs.retry_on_intel && 'macos-15-intel' || 'macos-26' }}
     timeout-minutes: 25
     steps:
       - name: Check version tag
