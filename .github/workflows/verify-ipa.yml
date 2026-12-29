@@ -1,0 +1,34 @@
+name: Verify iOS packaging
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/verify-ipa.yml
+      - .github/workflows/release-ipa.yml
+      - scripts/build-ipa.sh
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test and build without publishing
+        shell: bash
+        run: |
+          xcodebuild -version
+          swift test 2>&1 | tee "$RUNNER_TEMP/verify.log"
+          scripts/build-ipa.sh 0.0.0 2>&1 | tee -a "$RUNNER_TEMP/verify.log"
+      - name: Annotate compiler and test errors
+        if: failure()
+        run: |
+          grep -E 'error:|recorded an issue|failed after' "$RUNNER_TEMP/verify.log" \
+            | head -10 | while IFS= read -r message; do
+              echo "::error::${message//%/%25}"
+            done

@@ -4,11 +4,6 @@ on:
   push:
     tags:
       - 'v*.*.*'
-    # Validate packaging changes before tagging. GitHub skips path filters on tag pushes.
-    branches: [main]
-    paths:
-      - .github/workflows/release-ipa.yml
-      - scripts/build-ipa.sh
   workflow_dispatch:
     inputs:
       tag:
@@ -21,7 +16,7 @@ on:
         default: false
 
 env:
-  RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
@@ -36,36 +31,20 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check version tag
-        if: env.RELEASE_TAG != ''
         run: '[[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
       - name: Test core logic
-        shell: bash
-        run: |
-          xcodebuild -version
-          swift test 2>&1 | tee "$RUNNER_TEMP/swift-test.log"
+        run: swift test
 
       - name: Build unsigned iOS package
-        shell: bash
-        run: |
-          version="${RELEASE_TAG#v}"
-          scripts/build-ipa.sh "${version:-0.0.0}" 2>&1 | tee "$RUNNER_TEMP/ipa-build.log"
-
-      - name: Show compiler and test errors in the run summary
-        if: failure()
-        run: |
-          grep -hE 'error:|recorded an issue|failed after' "$RUNNER_TEMP"/{swift-test,ipa-build}.log 2>/dev/null \
-            | head -10 | while IFS= read -r message; do
-              echo "::error::${message//%/%25}"
-            done
+        run: scripts/build-ipa.sh "${RELEASE_TAG#v}"
 
       - name: Publish IPA and checksum
-        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
